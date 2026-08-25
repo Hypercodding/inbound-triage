@@ -2,7 +2,9 @@
 
 Small full stack tool that triages a shared advisory firm inbox with an LLM. Built for the Arootah AI Product Engineer take home.
 
-The interesting reading is in [`RATIONALE.md`](RATIONALE.md). That is where I defend the design choices.
+![Inbound Triage Assistant, showing the queue with priority side bars, filter tabs, and LLM triage results](docs/screenshot.png)
+
+The design decisions and their tradeoffs are documented in [`RATIONALE.md`](RATIONALE.md).
 
 ## Quick start
 
@@ -14,11 +16,17 @@ cp .env.example .env.local     # then paste your OpenAI key
 pnpm dev
 ```
 
-Open <http://localhost:3000>. Click **Triage untriaged** to have the LLM process the 11 messages that survive preflight. `inb-010` and `inb-011` are caught by the preflight heuristic and do not need an LLM call.
+Open <http://localhost:3000>. All 13 rows are pre-populated from the committed `data/results.json` (11 LLM triages against `gpt-4o`, plus `inb-010` and `inb-011` rejected by the preflight heuristic without an LLM call). To see the tool run live against your own key, click **Reset triage** to wipe the seeded state, then **Triage untriaged** to re-run.
 
-Model defaults to `gpt-4o-mini`. Override with `OPENAI_MODEL=...` in `.env.local` if you want to try a different one. Any OpenAI chat model that supports `response_format=json_schema` will work.
+Model defaults to `gpt-4o-mini`. The committed `data/results.json` was generated against `gpt-4o` for slightly better handling of the ambiguous cases (notably inb-009). Override with `OPENAI_MODEL=...` in `.env.local` to try either. Any OpenAI chat model that supports `response_format=json_schema` will work.
 
 The key is only ever read on the server, in [`lib/openai.ts`](lib/openai.ts). It never touches the browser.
+
+## Deploying to Vercel
+
+The repo deploys to Vercel with zero config. Set `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`) in the project's environment variables, import from Git, and it builds as a standard Next.js app.
+
+One production caveat worth flagging: Vercel's app bundle is read only, so [`lib/store.ts`](lib/store.ts) skips disk writes when it detects `VERCEL=1` and the client mirrors triage results in `localStorage` instead. That means new triages persist across page reloads for the current browser session, but do not sync back to the committed `data/results.json` in the repo. Anyone with a fresh browser sees the seeded run that was committed with the repo. For a real deployment I would swap the JSON store for Vercel Blob or a Marketplace Postgres, which is a one file change against the `readResults` / `saveResult` / `clearResults` interface.
 
 ## What is in here
 
@@ -74,7 +82,7 @@ Same orchestrator, same schema. The UI and the automation are two clients of the
 
 I used Claude Code to scaffold the initial file tree faster than I would have typed it, and to catch a subtle typing issue where OpenAI's strict schema `null` value for optional fields did not line up with a plain Zod `.optional()`. I fixed that by moving `subcategory` to a `union([string, null])` with a transform that normalizes to `undefined` downstream. See [`lib/schema.ts`](lib/schema.ts).
 
-One place I overrode the model's initial suggestion: the first pass at the prompt did not say anything about biasing toward higher priority under uncertainty. Testing on inb-005 (angry client complaining about a fee), the model wanted to call it `existing_client / medium`, which is defensible but wrong for the domain. A client complaint is a `high` even if it is not framed as urgent. I added the explicit rubric line ("existing client complaint or expression of dissatisfaction, always `high`") plus the "bias toward higher priority when uncertain" rule. Both are in [`prompts/triage.md`](prompts/triage.md). They are choices I want to defend, not choices the model made.
+One place I explicitly overrode default model behavior: the prompt's uncertainty rule. Without an explicit "when in doubt, use `unusable` with `next_action: manual review`" instruction, the model tends to force-fit ambiguous messages into a plausible category with medium confidence, which is worse than admitting uncertainty because it hides the ambiguity from the human downstream. With the rule in place, inb-009 ("Hi, just following up on our conversation") comes back as `unusable / low` with confidence 0.40, and the UI surfaces it as a review flag via the `confidence < 0.5` gate in [`app/inbox-list.tsx`](app/inbox-list.tsx). That is a real, observed result in the committed `data/results.json`, not a design intent. The prompt line is in [`prompts/triage.md`](prompts/triage.md) under Priority rubric and Output rules.
 
 ## Reproducing from scratch
 
@@ -86,4 +94,4 @@ cp .env.example .env.local  # add OPENAI_API_KEY
 pnpm dev
 ```
 
-That is it. No database to seed, no auth to configure. The two preflight results in `data/results.json` are committed so the first open experience shows the tool has already done something. Click **Triage untriaged** for the rest.
+That is it. No database to seed, no auth to configure. `data/results.json` ships with a full triage run so the first-open experience shows real output on every row. Click **Reset triage** to wipe it and re-run against your own key.
