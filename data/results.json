@@ -1,0 +1,177 @@
+{
+  "inb-001": {
+    "id": "inb-001",
+    "result": {
+      "category": "prospect",
+      "subcategory": "liquidity_event",
+      "priority": "high",
+      "summary": "Individual seeking tax-efficient planning and family office setup after an $8M business sale.",
+      "next_action": "Route to senior advisor for immediate follow-up on wealth planning and family office services.",
+      "confidence": 0.95
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:02.083Z"
+  },
+  "inb-002": {
+    "id": "inb-002",
+    "result": {
+      "category": "existing_client",
+      "subcategory": "deadline",
+      "priority": "high",
+      "summary": "An existing client requests an updated portfolio statement by Friday for their mortgage lender.",
+      "next_action": "Route to client services and send updated portfolio statement before Friday.",
+      "confidence": 0.95
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:03.467Z"
+  },
+  "inb-003": {
+    "id": "inb-003",
+    "result": {
+      "category": "vendor_sales",
+      "priority": "low",
+      "summary": "A vendor is offering a demo of their portfolio analytics software used by over 200 RIAs.",
+      "next_action": "Decline or schedule a demo if interested in portfolio analytics software.",
+      "confidence": 0.9
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:04.791Z"
+  },
+  "inb-004": {
+    "id": "inb-004",
+    "result": {
+      "category": "recruiting",
+      "priority": "low",
+      "summary": "A recruiter is reaching out about a potential senior role opportunity with one of their clients.",
+      "next_action": "Acknowledge receipt and forward to HR for review if interested.",
+      "confidence": 0.9
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:06.411Z"
+  },
+  "inb-005": {
+    "id": "inb-005",
+    "result": {
+      "category": "existing_client",
+      "subcategory": "complaint",
+      "priority": "high",
+      "summary": "Client is unhappy about an unexplained fee on their statement and requests a callback today.",
+      "next_action": "Route to client services and ensure a callback to the client today to address the fee concern.",
+      "confidence": 0.9
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:07.988Z"
+  },
+  "inb-006": {
+    "id": "inb-006",
+    "result": {
+      "category": "prospect",
+      "subcategory": "research",
+      "priority": "low",
+      "summary": "An individual is casually inquiring about minimums and fee structures for advisory services.",
+      "next_action": "Send standard information on minimums and fee structures to the prospect.",
+      "confidence": 0.9
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:09.935Z"
+  },
+  "inb-007": {
+    "id": "inb-007",
+    "result": {
+      "category": "referral_partner",
+      "priority": "medium",
+      "summary": "A small RIA is interested in exploring a referral partnership with Northwind Advisors.",
+      "next_action": "Contact Jordan Massey to discuss the potential referral partnership and explore mutual benefits.",
+      "confidence": 0.9
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:11.683Z"
+  },
+  "inb-008": {
+    "id": "inb-008",
+    "result": {
+      "category": "newsletter_automated",
+      "priority": "low",
+      "summary": "The message is an automated market digest newsletter from Market Daily.",
+      "next_action": "No action needed; this is an automated newsletter.",
+      "confidence": 0.95
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:12.898Z"
+  },
+  "inb-009": {
+    "id": "inb-009",
+    "result": {
+      "category": "unusable",
+      "priority": "low",
+      "summary": "The message is a follow-up with no specific details or context provided.",
+      "next_action": "Manual review, insufficient content to route.",
+      "confidence": 0.4
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:14.169Z"
+  },
+  "inb-010": {
+    "id": "inb-010",
+    "result": {
+      "category": "unusable",
+      "priority": "low",
+      "summary": "Skipped by preflight: empty or near empty body.",
+      "next_action": "Manual review, insufficient content to route.",
+      "confidence": 1
+    },
+    "source": "preflight",
+    "model": null,
+    "triaged_at": "2026-08-25T07:40:14.223Z"
+  },
+  "inb-011": {
+    "id": "inb-011",
+    "result": {
+      "category": "unusable",
+      "priority": "low",
+      "summary": "Skipped by preflight: null bytes in body, corrupt payload.",
+      "next_action": "Manual review, insufficient content to route.",
+      "confidence": 1
+    },
+    "source": "preflight",
+    "model": null,
+    "triaged_at": "2026-08-25T07:40:14.258Z"
+  },
+  "inb-012": {
+    "id": "inb-012",
+    "result": {
+      "category": "existing_client",
+      "subcategory": "scheduling",
+      "priority": "medium",
+      "summary": "An existing client wants to schedule a quarterly review meeting in the next few weeks, preferring mornings.",
+      "next_action": "Coordinate with the client to schedule the quarterly review meeting, prioritizing morning availability.",
+      "confidence": 0.9
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:15.852Z"
+  },
+  "inb-013": {
+    "id": "inb-013",
+    "result": {
+      "category": "prospect",
+      "subcategory": "warm_referral",
+      "priority": "medium",
+      "summary": "A prospect referred by a client is seeking comprehensive planning and wants to schedule an introductory call.",
+      "next_action": "Contact Nathan Brooks to schedule an introductory call at his earliest convenience.",
+      "confidence": 0.9
+    },
+    "source": "llm",
+    "model": "gpt-4o",
+    "triaged_at": "2026-08-25T07:40:17.328Z"
+  }
+}
