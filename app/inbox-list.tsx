@@ -1,8 +1,14 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { resetResults, triageOne } from "./actions";
 import type { InboundMessage, Priority, TriageRecord } from "@/lib/types";
+
+// Client cache key. On Vercel the server is read only, so this is where fresh
+// triage results actually live between page reloads during a demo. Locally,
+// the server-side data/results.json is the source of truth and this cache
+// just mirrors it.
+const CLIENT_CACHE_KEY = "northwind:triage-results-v1";
 
 type Props = {
   inbound: InboundMessage[];
@@ -41,6 +47,32 @@ export function InboxList({ inbound, initialResults }: Props) {
   const [resetPending, startReset] = useTransition();
   const [resetError, setResetError] = useState<string | null>(null);
 
+  // Hydrate from localStorage on mount. Client-cached records take precedence
+  // over the server-sent snapshot, because in production (Vercel) they are the
+  // only place fresh triages actually persist.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CLIENT_CACHE_KEY);
+      if (!raw) return;
+      const cached = JSON.parse(raw) as Record<string, TriageRecord>;
+      if (cached && typeof cached === "object") {
+        setResults((prev) => ({ ...prev, ...cached }));
+      }
+    } catch {
+      // Corrupt cache, private mode, storage disabled. Ignore and move on.
+    }
+  }, []);
+
+  // Mirror results to localStorage whenever they change. Swallow quota and
+  // access errors silently so this never breaks the UI.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CLIENT_CACHE_KEY, JSON.stringify(results));
+    } catch {
+      // ignore
+    }
+  }, [results]);
+
   const runTriage = async (id: string) => {
     setRowState((s) => ({ ...s, [id]: { kind: "loading" } }));
     const out = await triageOne(id);
@@ -75,6 +107,11 @@ export function InboxList({ inbound, initialResults }: Props) {
       if (out.ok) {
         setResults({});
         setRowState({});
+        try {
+          window.localStorage.removeItem(CLIENT_CACHE_KEY);
+        } catch {
+          // ignore
+        }
         setConfirmReset(false);
       } else {
         setResetError(out.error);
