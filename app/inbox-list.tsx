@@ -8,7 +8,37 @@ import type { InboundMessage, Priority, TriageRecord } from "@/lib/types";
 // triage results actually live between page reloads during a demo. Locally,
 // the server-side data/results.json is the source of truth and this cache
 // just mirrors it.
-const CLIENT_CACHE_KEY = "northwind:triage-results-v1";
+const CLIENT_CACHE_KEY = "northwind:triage-results-v2";
+
+function readCache(): Record<string, TriageRecord> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(CLIENT_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, TriageRecord>;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCache(next: Record<string, TriageRecord>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CLIENT_CACHE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function clearCache(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(CLIENT_CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 type Props = {
   inbound: InboundMessage[];
@@ -51,33 +81,28 @@ export function InboxList({ inbound, initialResults }: Props) {
   // over the server-sent snapshot, because in production (Vercel) they are the
   // only place fresh triages actually persist.
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(CLIENT_CACHE_KEY);
-      if (!raw) return;
-      const cached = JSON.parse(raw) as Record<string, TriageRecord>;
-      if (cached && typeof cached === "object") {
-        setResults((prev) => ({ ...prev, ...cached }));
-      }
-    } catch {
-      // Corrupt cache, private mode, storage disabled. Ignore and move on.
-    }
+    const cached = readCache();
+    if (Object.keys(cached).length === 0) return;
+    setResults((prev) => ({ ...prev, ...cached }));
   }, []);
 
-  // Mirror results to localStorage whenever they change. Swallow quota and
-  // access errors silently so this never breaks the UI.
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(CLIENT_CACHE_KEY, JSON.stringify(results));
-    } catch {
-      // ignore
-    }
-  }, [results]);
+  // Explicit setter that keeps localStorage in lock step with state. Using a
+  // single write point avoids the race where a "results changed" effect fires
+  // on the initial render and overwrites the cache with server-seeded data
+  // before we have had a chance to merge the client cache in.
+  const applyRecord = (id: string, record: TriageRecord) => {
+    setResults((r) => {
+      const next = { ...r, [id]: record };
+      writeCache(next);
+      return next;
+    });
+  };
 
   const runTriage = async (id: string) => {
     setRowState((s) => ({ ...s, [id]: { kind: "loading" } }));
     const out = await triageOne(id);
     if (out.status === "ok") {
-      setResults((r) => ({ ...r, [id]: out.record }));
+      applyRecord(id, out.record);
       setRowState((s) => ({ ...s, [id]: { kind: "idle" } }));
     } else {
       setRowState((s) => ({ ...s, [id]: { kind: "error", message: out.error } }));
@@ -91,7 +116,7 @@ export function InboxList({ inbound, initialResults }: Props) {
         setRowState((s) => ({ ...s, [msg.id]: { kind: "loading" } }));
         const out = await triageOne(msg.id);
         if (out.status === "ok") {
-          setResults((r) => ({ ...r, [msg.id]: out.record }));
+          applyRecord(msg.id, out.record);
           setRowState((s) => ({ ...s, [msg.id]: { kind: "idle" } }));
         } else {
           setRowState((s) => ({ ...s, [msg.id]: { kind: "error", message: out.error } }));
@@ -105,13 +130,9 @@ export function InboxList({ inbound, initialResults }: Props) {
       setResetError(null);
       const out = await resetResults();
       if (out.ok) {
+        clearCache();
         setResults({});
         setRowState({});
-        try {
-          window.localStorage.removeItem(CLIENT_CACHE_KEY);
-        } catch {
-          // ignore
-        }
         setConfirmReset(false);
       } else {
         setResetError(out.error);
@@ -369,6 +390,13 @@ function ResultCell({
         {record.source === "llm" && record.model ? <span>{record.model}</span> : null}
         <span>conf {result.confidence.toFixed(2)}</span>
       </div>
+
+      {record.source === "fallback" && record.error ? (
+        <details className="fallback-detail">
+          <summary>Error detail</summary>
+          <code>{record.error}</code>
+        </details>
+      ) : null}
 
       {flagReview ? (
         <div className="review-flag">

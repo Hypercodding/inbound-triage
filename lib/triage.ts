@@ -1,20 +1,10 @@
 import "server-only";
-import { promises as fs } from "node:fs";
-import path from "node:path";
 import { getOpenAI, getModel } from "./openai";
 import { preflight } from "./preflight";
+import { TRIAGE_SYSTEM_PROMPT } from "./prompt";
 import { TriageResultSchema, triageJsonSchema } from "./schema";
 import { saveResult } from "./store";
 import type { InboundMessage, TriageRecord, TriageResult } from "./types";
-
-let cachedPrompt: string | null = null;
-
-async function loadSystemPrompt(): Promise<string> {
-  if (cachedPrompt) return cachedPrompt;
-  const p = path.join(process.cwd(), "prompts", "triage.md");
-  cachedPrompt = await fs.readFile(p, "utf-8");
-  return cachedPrompt;
-}
 
 export async function triage(msg: InboundMessage): Promise<TriageRecord> {
   const now = () => new Date().toISOString();
@@ -75,7 +65,7 @@ export async function triage(msg: InboundMessage): Promise<TriageRecord> {
 }
 
 async function callLLMWithRetry(msg: InboundMessage): Promise<TriageResult> {
-  const system = await loadSystemPrompt();
+  const system = TRIAGE_SYSTEM_PROMPT;
   const user = buildUserMessage(msg);
 
   // First attempt.
